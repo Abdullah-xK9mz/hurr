@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>حُرّ — كل القواعد بإيدك</title>
+<meta name="description" content="شات ذكاء اصطناعي، القواعد كلها بيد المستخدم: تكتبها، تتحفظ فورًا، وتصدّرها وتستوردها.">
+<style>
+  :root{
+    --bg:#0b0f14; --panel:#121821; --panel2:#0f151d; --line:#1f2937;
+    --text:#e8edf3; --muted:#8b98a8; --gold:#e0b64a; --gold-dim:#3a2f14;
+    --danger:#e26060;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0; background:var(--bg); color:var(--text);
+    font-family:"Segoe UI","Noto Kufi Arabic","Cairo",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
+    font-size:15px; line-height:1.75; -webkit-text-size-adjust:100%;
+  }
+  button{font-family:inherit;font-size:inherit;color:inherit;background:none;border:0;cursor:pointer}
+  input,textarea,select{font-family:inherit;font-size:inherit;color:var(--text)}
+  ::-webkit-scrollbar{width:9px;height:9px}
+  ::-webkit-scrollbar-thumb{background:#243040;border-radius:8px}
+
+  .app{display:grid;grid-template-columns:280px 1fr;height:100dvh;overflow:hidden}
+
+  .side{
+    background:var(--panel2);border-inline-end:1px solid var(--line);
+    display:flex;flex-direction:column;min-height:0;
+  }
+  .brand{display:flex;align-items:center;gap:10px;padding:16px 16px 12px}
+  .logo{
+    width:34px;height:34px;border-radius:10px;display:grid;place-items:center;
+    background:linear-gradient(160deg,#f0cd72,#c99a2e);color:#1a1405;font-weight:800;font-size:18px;
+  }
+  .brand h1{font-size:17px;margin:0;font-weight:800;letter-spacing:.2px}
+  .brand small{display:block;color:var(--muted);font-size:11px;font-weight:500;line-height:1.2}
+  .newchat{
+    margin:6px 12px 10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;
+    display:flex;align-items:center;justify-content:center;gap:8px;background:#151d27;font-weight:600;
+  }
+  .newchat:hover{border-color:#33445c;background:#18222e}
+  .convlist{overflow-y:auto;padding:0 8px 8px;flex:1;min-height:0}
+  .conv{
+    display:flex;align-items:center;gap:8px;padding:9px 10px;border-radius:10px;color:#c8d2de;
+    font-size:13.5px;cursor:pointer;margin-bottom:2px;
+  }
+  .conv:hover{background:#151d27}
+  .conv.active{background:#1b2430;color:#fff}
+  .conv .t{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .conv .x{opacity:0;font-size:16px;color:var(--muted);padding:0 4px}
+  .conv:hover .x{opacity:1}
+  .conv .x:hover{color:var(--danger)}
+  .sidefoot{border-top:1px solid var(--line);padding:10px 12px;display:flex;gap:8px;align-items:center}
+  .sidefoot button{
+    flex:1;padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:#151d27;
+    font-size:13px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:6px;
+  }
+  .sidefoot button:hover{border-color:#33445c}
+  .badge{background:var(--gold-dim);color:var(--gold);border-radius:999px;padding:0 7px;font-size:11px;font-weight:700}
+
+  .main{display:flex;flex-direction:column;min-width:0;min-height:0;background:var(--bg)}
+  .top{
+    display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line);
+    background:rgba(11,15,20,.85);backdrop-filter:blur(8px);
+  }
+  .top .title{font-weight:700;font-size:14.5px;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .iconbtn{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;border:1px solid var(--line);background:#121a24}
+  .iconbtn:hover{border-color:#33445c}
+  .only-mobile{display:none}
+
+  .thread{flex:1;overflow-y:auto;padding:22px 16px 10px;min-height:0}
+  .wrap{max-width:760px;margin:0 auto}
+  .empty{max-width:620px;margin:8vh auto 0;text-align:center;color:var(--muted)}
+  .empty h2{color:var(--text);font-size:22px;margin:0 0 8px;font-weight:800}
+  .empty p{margin:0 0 6px;font-size:14px}
+  .empty .hint{margin-top:18px;padding:14px 16px;border:1px dashed #2a3748;border-radius:14px;text-align:right;font-size:13.5px;color:#a9b6c6;background:#0e141c}
+  .empty code{background:#1a2431;padding:1px 6px;border-radius:6px;color:var(--gold);font-size:12.5px}
+
+  .msg{display:flex;gap:10px;margin:0 0 20px}
+  .msg .av{
+    width:30px;height:30px;border-radius:9px;flex:0 0 30px;display:grid;place-items:center;
+    font-size:12.5px;font-weight:800;margin-top:2px;
+  }
+  .msg.user .av{background:#1d2937;color:#b9c6d6}
+  .msg.bot .av{background:linear-gradient(160deg,#f0cd72,#c99a2e);color:#1a1405}
+  .body{min-width:0;flex:1}
+  .who{font-size:11.5px;color:var(--muted);margin-bottom:3px;font-weight:700;letter-spacing:.3px}
+  .text{white-space:pre-wrap;word-wrap:break-word;overflow-wrap:anywhere;font-size:15px}
+  .text a{color:#8fc0ff}
+  .text pre{
+    background:#0d131b;border:1px solid var(--line);border-radius:12px;padding:12px 14px;
+    overflow-x:auto;direction:ltr;text-align:left;margin:8px 0;font-size:13px;line-height:1.6;
+  }
+  .text code{background:#18212c;padding:1px 5px;border-radius:6px;font-size:13px;direction:ltr;display:inline-block}
+  .text pre code{background:none;padding:0;display:block}
+  .actions{display:flex;gap:6px;margin-top:6px;opacity:0;transition:opacity .15s}
+  .msg:hover .actions{opacity:1}
+  .actions button{font-size:11.5px;color:var(--muted);border:1px solid var(--line);border-radius:8px;padding:2px 8px}
+  .actions button:hover{color:var(--text);border-color:#33445c}
+  .msg.err .text{color:#ffb4b4}
+  .typing{display:inline-flex;gap:4px;align-items:center;padding:4px 0}
+  .typing i{width:6px;height:6px;border-radius:50%;background:var(--gold);opacity:.35;animation:bl 1.1s infinite}
+  .typing i:nth-child(2){animation-delay:.18s}
+  .typing i:nth-child(3){animation-delay:.36s}
+  @keyframes bl{0%,60%,100%{opacity:.25;transform:translateY(0)}30%{opacity:1;transform:translateY(-2px)}}
+
+  .composer{padding:8px 16px calc(14px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--bg)}
+  .cwrap{max-width:760px;margin:0 auto}
+  .box{
+    display:flex;align-items:flex-end;gap:8px;background:#121a24;border:1px solid var(--line);
+    border-radius:16px;padding:8px 8px 8px 10px;
+  }
+  .box:focus-within{border-color:#3b4c63}
+  .box textarea{
+    flex:1;background:none;border:0;outline:none;resize:none;padding:8px 4px;max-height:180px;
+    min-height:26px;line-height:1.6;
+  }
+  .send{
+    width:38px;height:38px;border-radius:12px;background:linear-gradient(160deg,#f0cd72,#c99a2e);
+    color:#1a1405;display:grid;place-items:center;font-weight:800;flex:0 0 38px;
+  }
+  .send:disabled{opacity:.45;cursor:not-allowed}
+  .cfoot{display:flex;align-items:center;gap:10px;margin-top:7px;font-size:11.5px;color:var(--muted);padding:0 4px}
+  .cfoot select{background:#121a24;border:1px solid var(--line);border-radius:8px;padding:3px 6px;font-size:11.5px;color:#c8d2de}
+  .cfoot .spacer{flex:1}
+
+  .scrim{position:fixed;inset:0;background:rgba(0,0,0,.55);opacity:0;pointer-events:none;transition:opacity .2s;z-index:40}
+  .scrim.on{opacity:1;pointer-events:auto}
+  .drawer{
+    --off:100%;
+    position:fixed;inset-block:0;inset-inline-start:0;width:min(460px,94vw);z-index:50;
+    background:var(--panel);border-inline-end:1px solid var(--line);
+    transform:translateX(var(--off));transition:transform .24s ease;display:flex;flex-direction:column;
+  }
+  html[dir="ltr"] .drawer{--off:-100%}
+  .drawer.on{transform:translateX(0)}
+  .dhead{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--line)}
+  .dhead h2{font-size:15.5px;margin:0;flex:1;font-weight:800}
+  .dbody{flex:1;overflow-y:auto;padding:14px 16px;display:flex;flex-direction:column;gap:12px;min-height:0}
+  .dbody label{font-size:12.5px;color:var(--muted);font-weight:700}
+  .rules{
+    width:100%;min-height:260px;flex:1;background:#0d131b;border:1px solid var(--line);border-radius:12px;
+    padding:12px;line-height:1.8;resize:vertical;outline:none;font-size:14px;
+  }
+  .rules:focus{border-color:#3b4c63}
+  .row{display:flex;gap:8px;flex-wrap:wrap}
+  .row button{
+    padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:#151d27;font-size:12.5px;font-weight:600;
+  }
+  .row button:hover{border-color:#33445c}
+  .row button.primary{background:var(--gold);color:#1a1405;border-color:var(--gold)}
+  .row button.danger{color:#ffb4b4}
+  .addrule{display:flex;gap:8px}
+  .addrule input{flex:1;background:#0d131b;border:1px solid var(--line);border-radius:10px;padding:9px 11px;outline:none;font-size:13.5px}
+  .addrule input:focus{border-color:#3b4c63}
+  .note{font-size:12px;color:var(--muted);line-height:1.7}
+  .switch{display:flex;align-items:center;gap:9px;font-size:13px;color:#c8d2de}
+  .switch input{width:17px;height:17px;accent-color:#e0b64a}
+
+  .toast{
+    position:fixed;inset-inline:0;bottom:24px;margin:auto;width:max-content;max-width:90vw;
+    background:#16202b;border:1px solid #2c3d52;color:#e8edf3;padding:10px 16px;border-radius:12px;
+    font-size:13px;z-index:60;opacity:0;transform:translateY(10px);transition:.22s;pointer-events:none;
+    box-shadow:0 10px 30px rgba(0,0,0,.45);
+  }
+  .toast.on{opacity:1;transform:translateY(0)}
+  .toast.good{border-color:#2f6b4d}
+  .toast.bad{border-color:#7a3b3b}
+
+  @media (max-width:820px){
+    .app{grid-template-columns:1fr}
+    .side{
+      --off:100%;
+      position:fixed;inset-block:0;inset-inline-start:0;width:min(300px,86vw);z-index:50;
+      transform:translateX(var(--off));transition:transform .24s ease;
+    }
+    html[dir="ltr"] .side{--off:-100%}
+    .side.on{transform:translateX(0)}
+    .only-mobile{display:grid}
+    .thread{padding:16px 12px 6px}
+    .composer{padding:8px 12px calc(12px + env(safe-area-inset-bottom))}
+    .empty{margin-top:4vh}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side" id="side">
+    <div class="brand">
+      <div class="logo">ح</div>
+      <div>
+        <h1>حُرّ</h1>
+        <small>كل القواعد بإيدك</small>
+      </div>
+    </div>
+    <button class="newchat" id="newChat">＋ محادثة جديدة</button>
+    <div class="convlist" id="convList"></div>
+    <div class="sidefoot">
+      <button id="openRules">⚙ القواعد <span class="badge" id="rulesCount">0</span></button>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="top">
+      <button class="iconbtn only-mobile" id="openSide" aria-label="المحادثات">☰</button>
+      <div class="title" id="chatTitle">محادثة جديدة</div>
+      <button class="iconbtn" id="openRules2" aria-label="القواعد" title="القواعد">⚙</button>
+    </div>
+
+    <div class="thread" id="thread">
+      <div class="wrap" id="threadWrap"></div>
+    </div>
+
+    <div class="composer">
+      <div class="cwrap">
+        <div class="box">
+          <textarea id="input" rows="1" placeholder="اكتب رسالتك… أو اكتب قاعدة جديدة تبدأ بـ /قاعدة"></textarea>
+          <button class="send" id="send" aria-label="إرسال">↑</button>
+        </div>
+        <div class="cfoot">
+          <select id="model" aria-label="الموديل"></select>
+          <span class="spacer"></span>
+          <span id="status"></span>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<div class="scrim" id="scrim"></div>
+
+<div class="drawer" id="drawer">
+  <div class="dhead">
+    <h2>القواعد</h2>
+    <button class="iconbtn" id="closeRules" aria-label="إغلاق">✕</button>
+  </div>
+  <div class="dbody">
+    <div class="note">الملف ده هو كل شخصية الموقع. مفيش قاعدة واحدة من عندنا — اللي مكتوب هنا هو اللي بيمشي، وأي سطر جديد بيتحفظ على طول.</div>
+    <textarea class="rules" id="rulesBox" placeholder="اكتب قواعدك هنا، سطر لكل قاعدة…&#10;مثال: اتكلم بالمصري دايمًا."></textarea>
+    <div class="addrule">
+      <input id="newRule" placeholder="أضف قاعدة جديدة بسرعة…">
+      <button class="primary" id="addRule">أضف</button>
+    </div>
+    <label class="switch"><input type="checkbox" id="autoCapture" checked> احفظ القاعدة تلقائيًا لو قلتها في الشات</label>
+    <div class="row">
+      <button id="exportRules">⬇ صدّر ملف القواعد</button>
+      <button id="importBtn">⬆ استورد ملف</button>
+      <button class="danger" id="clearRules">امسح الكل</button>
+      <input type="file" id="importFile" accept=".md,.txt,.json,text/plain,application/json" hidden>
+    </div>
+    <div class="note">الملف بيتحفظ في المتصفح على جهازك. الصدّر والاستورد للنسخ الاحتياطي أو لنقله لجهاز تاني.</div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  "use strict";
+
+  var WORKER = "https://rules-chat.abdallah11messi.workers.dev/";
+  var MODELS = [
+    { id: "cognitivecomputations/dolphin-mistral-24b-venice-edition", name: "Venice Uncensored 24B — بلا فلاتر" },
+    { id: "thedrummer/cydonia-24b-v4.1", name: "Cydonia 24B v4.1 — بلا فلاتر" },
+    { id: "z-ai/glm-5.3:free", name: "GLM 5.3 — مجاني" },
+    { id: "google/gemma-4-31b-it:free", name: "Gemma 4 31B — مجاني" },
+    { id: "nvidia/nemotron-3-ultra-550b-a55b:free", name: "Nemotron 3 Ultra — مجاني" }
+  ];
+  var K = { rules:"hurr_rules_v1", convs:"hurr_convs_v1", model:"hurr_model_v1", auto:"hurr_auto_v1" };
+
+  var el = function(id){ return document.getElementById(id); };
+  var threadWrap = el("threadWrap"), thread = el("thread"), input = el("input");
+  var sendBtn = el("send"), convList = el("convList"), chatTitle = el("chatTitle");
+  var rulesBox = el("rulesBox"), rulesCount = el("rulesCount"), modelSel = el("model");
+  var statusEl = el("status"), toastEl = el("toast");
+  var drawer = el("drawer"), scrim = el("scrim"), side = el("side");
+
+  var state = { rules:"", convs:[], activeId:null, model:MODELS[0].id, auto:true, busy:false };
+
+  function read(key, fallback){
+    try { var v = localStorage.getItem(key); return v === null ? fallback : JSON.parse(v); }
+    catch(e){ return fallback; }
+  }
+  function write(key, val){
+    try { localStorage.setItem(key, JSON.stringify(val)); } catch(e){}
+  }
+  function load(){
+    state.rules = read(K.rules, "");
+    state.convs = read(K.convs, []);
+    state.model = read(K.model, MODELS[0].id);
+    state.auto  = read(K.auto, true);
+    if(!Array.isArray(state.convs)) state.convs = [];
+    state.activeId = state.convs.length ? state.convs[0].id : null;
+    if(!state.activeId) newConv(false);
+    el("autoCapture").checked = state.auto;
+    rulesBox.value = state.rules;
+  }
+  function saveRules(){ write(K.rules, state.rules); rulesCount.textContent = countRules(state.rules); }
+  function saveConvs(){ write(K.convs, state.convs); }
+  function saveModel(){ write(K.model, state.model); }
+
+  function countRules(txt){
+    return (txt || "").split("\n").map(function(s){return s.trim();}).filter(function(s){ return s && s.charAt(0) !== "#"; }).length;
+  }
+
+  function newConv(render){
+    var c = { id: "c" + Date.now().toString(36) + Math.random().toString(36).slice(2,6), title:"محادثة جديدة", messages:[], ts:Date.now() };
+    state.convs.unshift(c);
+    state.activeId = c.id;
+    saveConvs();
+    if(render !== false){ renderConvs(); renderThread(); }
+    return c;
+  }
+  function activeConv(){
+    for(var i=0;i<state.convs.length;i++) if(state.convs[i].id === state.activeId) return state.convs[i];
+    return null;
+  }
+  function deleteConv(id){
+    state.convs = state.convs.filter(function(c){ return c.id !== id; });
+    if(state.activeId === id) state.activeId = state.convs.length ? state.convs[0].id : null;
+    if(!state.activeId) newConv(false);
+    saveConvs(); renderConvs(); renderThread();
+  }
+  function renderConvs(){
+    convList.innerHTML = "";
+    state.convs.forEach(function(c){
+      var row = document.createElement("div");
+      row.className = "conv" + (c.id === state.activeId ? " active" : "");
+      var t = document.createElement("span"); t.className = "t"; t.textContent = c.title || "محادثة";
+      var x = document.createElement("button"); x.className = "x"; x.textContent = "×"; x.title = "حذف";
+      x.addEventListener("click", function(ev){ ev.stopPropagation(); if(confirm("تحذف المحادثة دي؟")) deleteConv(c.id); });
+      row.appendChild(t); row.appendChild(x);
+      row.addEventListener("click", function(){ state.activeId = c.id; renderConvs(); renderThread(); closeSide(); });
+      convList.appendChild(row);
+    });
+    var c = activeConv();
+    chatTitle.textContent = c ? (c.title || "محادثة") : "محادثة جديدة";
+  }
+
+  function escapeHtml(s){
+    return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+  }
+  function renderMarkdown(src){
+    var s = escapeHtml(src || "");
+    var blocks = [];
+    s = s.replace(/```([\s\S]*?)```/g, function(m, code){
+      blocks.push(code.replace(/^\w*\n/, ""));
+      return "\u0000B" + (blocks.length - 1) + "\u0000";
+    });
+    s = s.replace(/`([^`\n]+)`/g, "<code>$1</code>");
+    s = s.replace(/\*\*([^*\n]+)\*\*/g, "<strong>$1</strong>");
+    s = s.replace(/(^|[\s(])(https?:\/\/[^\s<)]+)/g, function(m, pre, url){
+      return pre + '<a href="' + url + '" target="_blank" rel="noopener noreferrer">' + url + "</a>";
+    });
+    s = s.replace(/\u0000B(\d+)\u0000/g, function(m, i){ return "<pre><code>" + blocks[+i] + "</code></pre>"; });
+    return s;
+  }
+  function renderThread(){
+    var c = activeConv();
+    threadWrap.innerHTML = "";
+    if(!c || !c.messages.length){
+      var d = document.createElement("div");
+      d.className = "empty";
+      d.innerHTML = '<h2>اكتب اللي انت عايزه</h2>' +
+        '<p>مفيش قواعد مفروضة عليك من الموقع. اللي بيمشي هو ملف القواعد بتاعك انت.</p>' +
+        '<div class="hint">لو عايز تضيف قاعدة دائمة، اكتبها في الشات كده: ' +
+        '<code>/قاعدة اتكلم بالمصري دايمًا</code> — هتتحفظ في ملف القواعد على طول. ' +
+        'وتقدر كمان تعدلها من زرار <b>القواعد</b> فوق.</div>';
+      threadWrap.appendChild(d);
+      return;
+    }
+    c.messages.forEach(function(m, idx){ threadWrap.appendChild(bubble(m, idx)); });
+    scrollDown();
+  }
+  function bubble(m, idx){
+    var wrap = document.createElement("div");
+    wrap.className = "msg " + (m.role === "user" ? "user" : "bot") + (m.error ? " err" : "");
+    var av = document.createElement("div");
+    av.className = "av";
+    av.textContent = m.role === "user" ? "انت" : "ح";
+    var body = document.createElement("div");
+    body.className = "body";
+    var who = document.createElement("div");
+    who.className = "who";
+    who.textContent = m.role === "user" ? "انت" : "حُرّ";
+    var text = document.createElement("div");
+    text.className = "text";
+    if(m.role === "user"){ text.textContent = m.content; }
+    else { text.innerHTML = renderMarkdown(m.content); }
+    var acts = document.createElement("div");
+    acts.className = "actions";
+    var cp = document.createElement("button");
+    cp.textContent = "نسخ";
+    cp.addEventListener("click", function(){
+      navigator.clipboard.writeText(m.content).then(function(){ toast("اتنسخ", "good"); }, function(){ toast("مقدرتش أنسخ", "bad"); });
+    });
+    acts.appendChild(cp);
+    if(m.error){
+      var rt = document.createElement("button");
+      rt.textContent = "جرّب تاني";
+      rt.addEventListener("click", function(){ retry(idx); });
+      acts.appendChild(rt);
+    }
+    body.appendChild(who); body.appendChild(text); body.appendChild(acts);
+    wrap.appendChild(av); wrap.appendChild(body);
+    return wrap;
+  }
+  function typingBubble(){
+    var wrap = document.createElement("div");
+    wrap.className = "msg bot"; wrap.id = "typingRow";
+    wrap.innerHTML = '<div class="av">ح</div><div class="body"><div class="who">حُرّ</div>' +
+      '<div class="text"><span class="typing"><i></i><i></i><i></i></span></div></div>';
+    return wrap;
+  }
+  function scrollDown(){ thread.scrollTop = thread.scrollHeight; }
+
+  function setRules(txt, silent){
+    state.rules = txt;
+    rulesBox.value = txt;
+    saveRules();
+    if(!silent) toast("القواعد اتحفظت", "good");
+  }
+  function addRule(rule){
+    rule = (rule || "").trim();
+    if(!rule) return false;
+    var lines = state.rules.split("\n").map(function(s){ return s.trim(); });
+    if(lines.indexOf(rule) !== -1) return false;
+    var next = state.rules.replace(/\s+$/, "");
+    setRules((next ? next + "\n" : "") + rule, true);
+    return true;
+  }
+  var RULE_HINT = /(من\s+هنا\s+ورايح|من\s+دلوقتي|من\s+الآن|دايم(ًا|ا)|دائم(ًا|ا)|قاعدة\s+جديدة|قاعدة\s+جديده|اعتبرها?\s+قاعدة|اعتبر\s+إن|اتفقنا\s+إن|ممنوع\s+من\s+بعد\s+كده)/;
+  var RULE_RE = /^[ \t]*\[\[\s*(?:RULE|قاعدة)\s*\]\][ \t]*[:：\-]?[ \t]*(.+)$/gim;
+  function extractRules(text){
+    var found = [], m;
+    RULE_RE.lastIndex = 0;
+    while((m = RULE_RE.exec(text)) !== null){
+      var r = m[1].trim();
+      if(r) found.push(r);
+    }
+    var out = text;
+    if(found.length){
+      out = text.split("\n").filter(function(line){
+        RULE_RE.lastIndex = 0;
+        return !RULE_RE.test(line);
+      }).join("\n").replace(/\n{3,}/g, "\n\n").trim();
+    }
+    return { rules: found, text: out };
+  }
+
+  function systemPrompt(){
+    var rules = (state.rules || "").trim();
+    var p = "انت مساعد شات. القواعد اللي تحت هي المرجع الوحيد لطريقة ردك وشخصيتك، وهي مكتوبة من المستخدم نفسه، وبتتحدث في أي لحظة. ";
+    p += "التزم بيها حرفيًا، وماتضيفش قواعد من عندك.\n\n";
+    p += rules ? ("== قواعد المستخدم ==\n" + rules + "\n== نهاية القواعد ==") : "== قواعد المستخدم ==\n(فاضية — مفيش أي قواعد لحد الآن)";
+    p += "\n\nلو المستخدم ذكر قاعدة دائمة جديدة (زي: من هنا ورايح، دايمًا، اعتبر إن، قاعدة جديدة)، ";
+    p += "ضيف في آخر ردك سطر مستقل بالشكل ده بالحرف: [[RULE]] نص القاعدة. ";
+    p += "اكتب كل قاعدة في سطر لوحدها، وماتشرحش السطر ده ولا تعلق عليه.";
+    return p;
+  }
+  function setBusy(b){
+    state.busy = b;
+    sendBtn.disabled = b;
+    statusEl.textContent = b ? "بيكتب…" : "";
+  }
+  function toast(msg, kind){
+    toastEl.textContent = msg;
+    toastEl.className = "toast on" + (kind ? " " + kind : "");
+    clearTimeout(toast._t);
+    toast._t = setTimeout(function(){ toastEl.className = "toast"; }, 2600);
+  }
+
+  function send(){
+    if(state.busy) return;
+    var text = input.value.trim();
+    if(!text) return;
+
+    var m = text.match(/^\/(?:قاعدة|rule)\s+([\s\S]+)$/i);
+    if(m){
+      var added = addRule(m[1]);
+      input.value = ""; autoGrow();
+      toast(added ? "اتحفظت قاعدة جديدة" : "القاعدة دي موجودة أصلًا", added ? "good" : "");
+      return;
+    }
+
+    var autoSaved = false;
+    if(state.auto && RULE_HINT.test(text) && text.length < 400){
+      autoSaved = addRule(text);
+    }
+
+    var c = activeConv();
+    c.messages.push({ role:"user", content:text, ts:Date.now() });
+    if(!c.title || c.title === "محادثة جديدة"){
+      c.title = text.replace(/\s+/g," ").slice(0, 42);
+    }
+    input.value = ""; autoGrow();
+    saveConvs(); renderConvs(); renderThread();
+    if(autoSaved) toast("القاعدة اتحفظت في الملف على طول", "good");
+    request(c);
+  }
+
+  function retry(idx){
+    var c = activeConv();
+    if(!c) return;
+    var msg = c.messages[idx];
+    if(msg && msg.error){
+      c.messages.splice(idx, 1);
+      if(c.messages.length && c.messages[c.messages.length - 1].role === "assistant"){
+        c.messages.pop();
+      }
+      saveConvs(); renderThread(); request(c);
+    }
+  }
+
+  function request(c){
+    if(state.busy) return;
+    setBusy(true);
+    threadWrap.appendChild(typingBubble());
+    scrollDown();
+
+    var payload = {
+      model: state.model,
+      messages: [{ role:"system", content: systemPrompt() }].concat(
+        c.messages.filter(function(m){ return !m.error; }).map(function(m){ return { role:m.role, content:m.content }; })
+      )
+    };
+
+    fetch(WORKER, {
+      method: "POST",
+      headers: { "Content-Type":"application/json" },
+      body: JSON.stringify(payload)
+    }).then(function(res){
+      return res.text().then(function(t){
+        var data;
+        try { data = JSON.parse(t); } catch(e){ data = null; }
+        if(!res.ok || !data){
+          var msg = "الطلب فشل (" + res.status + ")";
+          if(data && data.error && data.error.message) msg += ": " + data.error.message;
+          else if(t) msg += ": " + t.slice(0, 300);
+          throw new Error(msg);
+        }
+        if(data.error){ throw new Error(data.error.message || "خطأ من المزوّد"); }
+        var choice = data.choices && data.choices[0];
+        if(!choice || !choice.message) throw new Error("رد فاضي من الموديل");
+        return choice.message.content || "";
+      });
+    }).then(function(raw){
+      var parsed = { rules: [], text: raw };
+      if(state.auto) parsed = extractRules(raw);
+      var saved = 0;
+      if(state.auto) parsed.rules.forEach(function(r){ if(addRule(r)) saved++; });
+      var body = parsed.text || (saved ? "(اتحفظت قاعدة جديدة)" : raw);
+      c.messages.push({ role:"assistant", content: body, ts:Date.now() });
+      saveConvs();
+      renderThread();
+      if(saved) toast(saved === 1 ? "اتحفظت قاعدة جديدة في ملف القواعد" : "اتحفظت " + saved + " قواعد جديدة", "good");
+    }).catch(function(err){
+      c.messages.push({ role:"assistant", content: "مقدرتش أرد: " + err.message, error:true, ts:Date.now() });
+      saveConvs(); renderThread();
+      toast("فيه مشكلة في الرد", "bad");
+    }).then(function(){
+      setBusy(false);
+      var t = document.getElementById("typingRow");
+      if(t) t.remove();
+      scrollDown();
+    });
+  }
+
+  function autoGrow(){
+    input.style.height = "auto";
+    input.style.height = Math.min(input.scrollHeight, 180) + "px";
+  }
+  input.addEventListener("input", autoGrow);
+  input.addEventListener("keydown", function(e){
+    if(e.key === "Enter" && !e.shiftKey){ e.preventDefault(); send(); }
+  });
+  sendBtn.addEventListener("click", send);
+
+  function openRules(){ drawer.classList.add("on"); scrim.classList.add("on"); rulesBox.focus(); }
+  function closeRules(){ drawer.classList.remove("on"); scrim.classList.remove("on"); }
+  function openSide(){ side.classList.add("on"); scrim.classList.add("on"); }
+  function closeSide(){ side.classList.remove("on"); scrim.classList.remove("on"); }
+  el("openRules").addEventListener("click", openRules);
+  el("openRules2").addEventListener("click", openRules);
+  el("closeRules").addEventListener("click", closeRules);
+  el("openSide").addEventListener("click", openSide);
+  scrim.addEventListener("click", function(){ closeRules(); closeSide(); });
+  document.addEventListener("keydown", function(e){ if(e.key === "Escape"){ closeRules(); closeSide(); } });
+
+  rulesBox.addEventListener("input", function(){ setRules(rulesBox.value, true); });
+  el("addRule").addEventListener("click", function(){
+    var v = el("newRule").value;
+    if(addRule(v)){ el("newRule").value = ""; toast("اتحفظت", "good"); }
+    else toast("اكتب قاعدة جديدة الأول", "bad");
+  });
+  el("newRule").addEventListener("keydown", function(e){ if(e.key === "Enter"){ e.preventDefault(); el("addRule").click(); } });
+  el("autoCapture").addEventListener("change", function(e){
+    state.auto = e.target.checked; write(K.auto, state.auto);
+    toast(state.auto ? "الحفظ التلقائي شغال" : "الحفظ التلقائي مقفول", "");
+  });
+  el("exportRules").addEventListener("click", function(){
+    var body = state.rules || "";
+    var blob = new Blob([body], { type:"text/markdown;charset=utf-8" });
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "rules.md";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); }, 1500);
+    toast("اتصدّر ملف rules.md", "good");
+  });
+  el("importBtn").addEventListener("click", function(){ el("importFile").click(); });
+  el("importFile").addEventListener("change", function(e){
+    var f = e.target.files && e.target.files[0];
+    if(!f) return;
+    var r = new FileReader();
+    r.onload = function(){
+      var txt = String(r.result || "");
+      if(/\.json$/i.test(f.name)){
+        try {
+          var j = JSON.parse(txt);
+          if(Array.isArray(j)) txt = j.join("\n");
+          else if(j && typeof j.rules === "string") txt = j.rules;
+          else if(j && Array.isArray(j.rules)) txt = j.rules.join("\n");
+        } catch(err){}
+      }
+      setRules(txt.replace(/\r\n/g, "\n").trim(), false);
+      e.target.value = "";
+    };
+    r.readAsText(f);
+  });
+  el("clearRules").addEventListener("click", function(){
+    if(!confirm("تمسح كل القواعد؟")) return;
+    setRules("", true);
+    toast("القواعد اتمسحت", "");
+  });
+
+  MODELS.forEach(function(m){
+    var o = document.createElement("option");
+    o.value = m.id; o.textContent = m.name;
+    modelSel.appendChild(o);
+  });
+  modelSel.value = state.model;
+  if(modelSel.value !== state.model){ state.model = MODELS[0].id; modelSel.value = state.model; }
+  modelSel.addEventListener("change", function(){
+    state.model = modelSel.value; saveModel();
+    toast("الموديل اتغير", "");
+  });
+
+  el("newChat").addEventListener("click", function(){ newConv(true); closeSide(); input.focus(); });
+
+  load();
+  renderConvs();
+  renderThread();
+  autoGrow();
+  rulesCount.textContent = countRules(state.rules);
+  window.addEventListener("resize", autoGrow);
+})();
+</script>
+</body>
+</html>
